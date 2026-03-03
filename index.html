@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sequence Interactive</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "mermaid": "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    }
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="runtime/styles.css" />
+</head>
+<body>
+<!-- ── App loader overlay ─────────────────────────────────────────────── -->
+<div id="app-loader">
+  <div class="loader-card">
+    <div class="loader-logo">⬡</div>
+    <div class="loader-spinner"></div>
+    <div class="loader-title">Sequence Interactive</div>
+    <div class="loader-status" id="loader-status">Loading…</div>
+  </div>
+</div>
+<div id="app">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header id="topbar">
+    <div class="app-brand">
+      <span class="app-logo">⬡</span>
+      <div>
+        <div class="app-title">Sequence Interactive</div>
+        <div class="app-subtitle">Interactive environment for sequence diagrams</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <nav id="tabs">
+      <button class="tab-btn" data-tab="diagram">
+        <span class="tab-icon">📋</span>Diagram
+      </button>
+      <button class="tab-btn" data-tab="handles">
+        <span class="tab-icon">🎛</span>Entry Points
+      </button>
+      <button class="tab-btn" data-tab="rules">
+        <span class="tab-icon">⚑</span>Rules
+      </button>
+      <button class="tab-btn" data-tab="vars">
+        <span class="tab-icon">📊</span>Variables
+      </button>
+      <button class="tab-btn" data-tab="run">
+        <span class="tab-icon">▶</span>Run
+      </button>
+      <button class="tab-btn" data-tab="json">
+        <span class="tab-icon">⇅</span>JSON
+      </button>
+    </nav>
+  </header>
+
+  <!-- ── Tab panels ─────────────────────────────────────────────────────── -->
+  <main id="main-content">
+
+    <!-- Tab: Diagram -->
+    <div id="tab-diagram" class="tab-panel"></div>
+
+    <!-- Tab: Handles -->
+    <div id="tab-handles" class="tab-panel"></div>
+
+    <!-- Tab: Rules -->
+    <div id="tab-rules" class="tab-panel"></div>
+
+    <!-- Tab: Variables (State Machine) -->
+    <div id="tab-vars" class="tab-panel"></div>
+
+    <!-- Tab: JSON (export/import) -->
+    <div id="tab-json" class="tab-panel"></div>
+
+    <!-- Tab: Run -->
+    <div id="tab-run" class="tab-panel run-layout">
+
+      <!-- Left: handles + controls -->
+      <aside class="run-left">
+        <!-- Auto speed — above all entry point cards -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">⏱ Auto Speed</div>
+          <div class="speed-row">
+            <input id="speed-slider" type="range" min="300" max="3000" step="100" value="900" />
+            <span id="speed-label">0.9s</span>
+          </div>
+        </div>
+        <!-- Entry points — each with its own buttons and queue -->
+        <div class="sidebar-section run-handles-section">
+          <div class="sidebar-section-title">🎛 Entry Points</div>
+          <div id="sim-handles-bar"></div>
+        </div>
+        <!-- Progress -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">📦 Progress</div>
+          <div id="state-display">
+            <div class="state-progress">
+              <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+              <span class="progress-label">0 / 0</span>
+            </div>
+          </div>
+        </div>
+        <!-- Global run -->
+        <div class="sidebar-section">
+          <button id="btn-run-all" class="run-all-btn" title="Run entire workflow in sequence">▶ Run All</button>
+        </div>
+      </aside>
+
+      <!-- Center: SVG diagram -->
+      <div class="run-center">
+        <div id="no-diagram-hint" class="empty-state" style="display:none">
+          <div class="empty-icon">📋</div>
+          <div>Paste a diagram first<br>on the Diagram tab</div>
+          <button class="btn-primary" onclick="document.querySelector('[data-tab=diagram]').click()" style="margin-top:14px">Go to Diagram</button>
+        </div>
+        <div class="zoom-bar">
+          <button id="zoom-out" class="zoom-btn" title="Zoom Out">−</button>
+          <span id="zoom-val" class="zoom-val">100%</span>
+          <button id="zoom-in"  class="zoom-btn" title="Zoom In">+</button>
+          <button id="zoom-fit" class="zoom-btn zoom-fit-btn" title="Fit">Fit</button>
+          <button id="zoom-reset" class="zoom-btn" title="Reset">1:1</button>
+        </div>
+        <div class="diagram-scroll">
+          <div id="diagram-container"></div>
+        </div>
+        <div class="run-legend">
+          <span class="legend-item"><span class="legend-dot"></span>Flow</span>
+          <span class="legend-item"><span class="legend-line active"></span>Active</span>
+          <span class="legend-item"><span class="legend-line done"></span>Done</span>
+          <span class="legend-item"><span class="legend-line blocked"></span>Blocked</span>
+          <span class="legend-item"><span style="color:rgba(255,180,50,0.8)">⚑</span>&nbsp;Rule</span>
+        </div>
+      </div>
+
+      <!-- Right: inspector + data → replaced by bottom drawer below -->
+
+      <!-- Bottom Drawer: Inspector + Data -->
+      <div class="run-bottom-drawer" id="run-bottom-drawer">
+        <div class="drawer-resize-handle" id="drawer-resize-handle"></div>
+        <div class="drawer-tabs">
+          <button class="drawer-tab active" data-panel="inspector">🔍 Inspector</button>
+          <button class="drawer-tab" data-panel="data">📊 Data</button>
+          <button class="drawer-toggle" id="drawer-toggle" title="Collapse/Expand">▼</button>
+        </div>
+        <div class="drawer-panels">
+          <div id="drawer-inspector" class="drawer-panel">
+            <div id="inspector-panel">
+              <div class="inspector-hint">Click an arrow for details</div>
+            </div>
+          </div>
+          <div id="drawer-data" class="drawer-panel hidden">
+            <div id="run-data-panel">
+              <div class="inspector-hint">No variables.<br>Add them on the Variables tab.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-run -->
+
+  </main>
+
+</div>
+
+<script type="module" src="runtime/app.js"></script>
+</body>
+</html>
